@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #0F2942;
+  --color-accent: #1D63DC;
+  --color-bg-app: #F8FAFC;
+  --color-bg-surface: #FFFFFF;
+
+  --color-success: #15803D;
+  --color-warning: #B45309;
+  --color-error: #B91C1C;
+
+  --color-badge-bolsa-bg: #DBEAFE;
+  --color-badge-bolsa-text: #1E40AF;
+  --color-badge-corredora-bg: #FEF3C7;
+  --color-badge-corredora-text: #92400E;
+
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-bg-app);
+    color: var(--color-primary);
+  }
+}
+
+@layer utilities {
+  .numeric-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
