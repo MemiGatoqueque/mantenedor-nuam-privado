@@ -452,6 +452,7 @@ test.describe.serial('Suite E2E nuam Exchange — Matriz QA (Fase 5B)', () => {
       }
       try {
         await pageAdmin.goto('/admin-oficial');
+        await pageAdmin.getByRole('tab', { name: 'Catálogo' }).click();
         await pageAdmin.locator('#oficial-filtro-busqueda').fill('CHILE-AC');
         const filaLimpiarOficial = pageAdmin
           .locator('tbody tr')
@@ -462,8 +463,12 @@ test.describe.serial('Suite E2E nuam Exchange — Matriz QA (Fase 5B)', () => {
           const dialogDesactivar = pageAdmin.getByRole('dialog');
           await dialogDesactivar.getByRole('button', { name: 'Confirmar desactivación' }).click();
           await expect(dialogDesactivar).toBeHidden({ timeout: 15_000 });
+          console.log('CP-12 limpieza: registro oficial desactivado correctamente.');
+        } else {
+          console.log('CP-12 limpieza: no había registro oficial por limpiar.');
         }
-      } catch {
+      } catch (errorLimpieza) {
+        console.warn('CP-12 limpieza FALLÓ:', String(errorLimpieza).split('\n')[0]);
         // Ignorar si falló antes de crear la oficial
       }
       await contextAdmin.close();

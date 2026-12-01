@@ -15,10 +15,10 @@ const FACTORES_COMPLEMENTARIOS = TODOS_LOS_FACTORES.filter(
 );
 
 const ESTADOS_PUBLICACION_OFICIAL = [
-  { valor: 'VIGENTE', etiqueta: 'VIGENTE (Por defecto BD)' },
-  { valor: 'PUBLICADO', etiqueta: 'PUBLICADO' },
-  { valor: 'BORRADOR', etiqueta: 'BORRADOR' },
-  { valor: 'RECTIFICADA', etiqueta: 'RECTIFICADA' },
+  { valor: 'VIGENTE', etiqueta: 'Vigente' },
+  { valor: 'PUBLICADO', etiqueta: 'Publicado' },
+  { valor: 'BORRADOR', etiqueta: 'Borrador' },
+  { valor: 'RECTIFICADA', etiqueta: 'Rectificada' },
 ];
 
 function etiquetaFactor(clave) {
@@ -309,6 +309,24 @@ export default function FormularioTributario({
     setMensajeCalculadora(null);
   }
 
+  const AVISOS_ESTADO_OFICIAL = {
+    BORRADOR: {
+      titulo: 'Borrador',
+      texto:
+        'Se guarda sin publicarse: las corredoras todavía no lo ven. Sus ajustes privados no se modifican.',
+    },
+    RECTIFICADA: {
+      titulo: 'Rectificada',
+      texto:
+        'Corrige el valor oficial anterior y será visible para todas las corredoras. Sus ajustes privados no se modifican.',
+    },
+  };
+  const avisoEstadoOficial = AVISOS_ESTADO_OFICIAL[valores.estado_publicacion] ?? {
+    titulo: valores.estado_publicacion === 'PUBLICADO' ? 'Publicado' : 'Vigente',
+    texto:
+      'Se publica como valor oficial de Bolsa y será visible para todas las corredoras. Sus ajustes privados no se modifican.',
+  };
+
   const notaEducativa =
     modo === 'oficial'
       ? 'Este registro se publicará como calificación oficial de Bolsa y quedará visible para todas las corredoras. Sus ajustes privados no se modifican.'
@@ -381,7 +399,7 @@ export default function FormularioTributario({
           )}
         </div>
 
-        {esPagina && (
+        {esPagina && modo !== 'oficial' && (
           <p className="rounded-lg border border-accent/20 bg-badge-bolsa-bg/40 px-3 py-2.5 text-xs leading-relaxed text-badge-bolsa-text max-lg:hidden">
             {notaEducativa}
           </p>
@@ -398,7 +416,7 @@ export default function FormularioTributario({
               type="button"
               onClick={limpiarFormulario}
               disabled={enviando}
-              className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-primary disabled:opacity-60"
+              className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-primary disabled:opacity-60"
             >
               Limpiar formulario
             </button>
@@ -444,20 +462,11 @@ export default function FormularioTributario({
 
         {modo === 'oficial' && (
           <div
-            role="status"
-            className="rounded-lg border border-badge-bolsa-text/20 bg-badge-bolsa-bg/40 px-4 py-3 text-sm text-badge-bolsa-text"
+            role="note"
+            className="rounded-lg border border-badge-bolsa-text/20 bg-badge-bolsa-bg/40 px-4 py-3 text-xs text-badge-bolsa-text"
           >
-            <p className="font-semibold">
-              {esEdicionOficial
-                ? 'Editando calificación tributaria oficial de Bolsa'
-                : 'Nueva calificación tributaria oficial de Bolsa'}
-            </p>
-            <p className="mt-0.5 text-xs">
-              Los cambios se registran exclusivamente en{' '}
-              <code className="font-mono">calificacion_oficial</code> (estado por defecto:{' '}
-              <code className="font-mono">VIGENTE</code>) y nunca sobrescriben los ajustes privados
-              de las corredoras.
-            </p>
+            <span className="font-semibold">{avisoEstadoOficial.titulo}:</span>{' '}
+            {avisoEstadoOficial.texto}
           </div>
         )}
 
@@ -479,7 +488,11 @@ export default function FormularioTributario({
             <p className="mt-2 text-xs text-slate-500">Datos fijos del evento original</p>
           )}
 
-          <div className="mt-4 grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            className={`mt-4 grid grid-cols-1 items-end gap-4 sm:grid-cols-2 ${
+              modo === 'oficial' ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+            }`}
+          >
             <div className="min-w-0 sm:col-span-2">
               <label htmlFor="ft-instrumento" className={etiquetaCampo}>
                 Instrumento Financiero
@@ -590,7 +603,7 @@ export default function FormularioTributario({
             </div>
 
             {modo === 'oficial' && (
-              <div className="min-w-0">
+              <div className="min-w-0 sm:col-span-2">
                 <label htmlFor="ft-estado-publicacion" className={etiquetaCampo}>
                   Estado de Publicación
                 </label>

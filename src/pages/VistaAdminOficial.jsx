@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import FormularioTributario from '../components/FormularioTributario.jsx';
 import { useCalificaciones } from '../hooks/useCalificaciones.js';
 import { formatearDecimalTributario } from '../utils/validadorTributario.js';
@@ -112,7 +112,7 @@ export default function VistaAdminOficial() {
   const [filtroEjercicio, setFiltroEjercicio] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('Todos');
 
-  const formularioRef = useRef(null);
+  const [pestana, setPestana] = useState('formulario');
 
   useEffect(() => {
     function manejarEscape(event) {
@@ -206,13 +206,17 @@ export default function VistaAdminOficial() {
     setRegistroEnEdicion(null);
     setFormKey((prev) => prev + 1);
     setMensajeExito(null);
-    formularioRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setPestana('formulario');
+  }
+
+  function volverAlCatalogo() {
+    setPestana('catalogo');
   }
 
   function seleccionarParaEditar(registro) {
     setRegistroEnEdicion(registro);
     setMensajeExito(null);
-    formularioRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setPestana('formulario');
   }
 
   async function manejarGuardarOficial(payload) {
@@ -227,6 +231,7 @@ export default function VistaAdminOficial() {
 
       setRegistroEnEdicion(null);
       setFormKey((prev) => prev + 1);
+      setPestana('catalogo');
       setMensajeExito(
         fueEdicion
           ? `Calificación oficial de ${nemonico} (${payload.estado_publicacion}) actualizada en calificacion_oficial sin alterar ajustes particulares de corredoras.`
@@ -286,33 +291,37 @@ export default function VistaAdminOficial() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${infoRealtime.contenedor}`}
-          >
-            <span className={`h-2 w-2 rounded-full ${infoRealtime.punto}`} />
-            <span>{infoRealtime.texto}</span>
-            {horaSync && (
-              <span className="numeric-tabular opacity-80">· {horaSync}</span>
-            )}
+        <div className="flex w-full flex-col gap-2 sm:items-end lg:w-auto">
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+            <div
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${infoRealtime.contenedor}`}
+            >
+              <span className={`h-2 w-2 rounded-full ${infoRealtime.punto}`} />
+              <span>{infoRealtime.texto}</span>
+              {horaSync && (
+                <span className="numeric-tabular opacity-80">· {horaSync}</span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={recargar}
+              disabled={cargando || recargando}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {recargando ? 'Sincronizando...' : 'Actualizar'}
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={recargar}
-            disabled={cargando || recargando}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {recargando ? 'Sincronizando...' : 'Actualizar'}
-          </button>
-
-          <button
-            type="button"
-            onClick={iniciarNuevaCalificacion}
-            className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-primary"
-          >
-            + Nueva Calificación Oficial
-          </button>
+          {pestana === 'catalogo' && (
+            <button
+              type="button"
+              onClick={iniciarNuevaCalificacion}
+              className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-primary"
+            >
+              + Nueva Calificación Oficial
+            </button>
+          )}
         </div>
       </header>
 
@@ -384,7 +393,35 @@ export default function VistaAdminOficial() {
         </div>
       )}
 
+      {/* Pestañas de la vista */}
+      <div
+        role="tablist"
+        aria-label="Secciones de administración oficial"
+        className="inline-flex max-w-full rounded-lg border border-slate-200 bg-slate-100 p-1"
+      >
+        {[
+          { id: 'formulario', texto: 'Publicar / Editar' },
+          { id: 'catalogo', texto: 'Catálogo' },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={pestana === tab.id}
+            onClick={() => setPestana(tab.id)}
+            className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-colors ${
+              pestana === tab.id
+                ? 'bg-white text-primary shadow-xs'
+                : 'text-slate-600 hover:text-primary'
+            }`}
+          >
+            {tab.texto}
+          </button>
+        ))}
+      </div>
+
       {/* Listado de calificaciones oficiales existentes */}
+      {pestana === 'catalogo' && (
       <section aria-labelledby="titulo-listado-oficiales" className="min-w-0 space-y-3">
         <div className="min-w-0 rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-sm">
           <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
@@ -396,8 +433,8 @@ export default function VistaAdminOficial() {
                 Catálogo de Calificaciones Oficiales Vigentes
               </h2>
               <p className="mt-0.5 text-xs text-slate-600">
-                Selecciona cualquier publicación para editarla en el formulario inferior o
-                desactívala lógicamente preservando la bitácora.
+                Revisa las publicaciones oficiales. Edita una para corregir sus valores o
+                desactívala si ya no debe mostrarse; el cambio queda registrado.
               </p>
             </div>
             <span className="numeric-tabular rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-primary">
@@ -489,7 +526,7 @@ export default function VistaAdminOficial() {
             <p className="mt-1 text-sm text-slate-600">
               {hayFiltrosActivos
                 ? 'Limpia los filtros para visualizar todo el catálogo oficial.'
-                : 'Utiliza el formulario inferior para publicar la primera calificación oficial.'}
+                : 'Usa el botón "+ Nueva Calificación Oficial" para publicar la primera.'}
             </p>
           </div>
         ) : (
@@ -650,38 +687,31 @@ export default function VistaAdminOficial() {
           </div>
         )}
       </section>
+      )}
 
       {/* Contenedor del formulario oficial */}
+      {pestana === 'formulario' && (
       <section
-        ref={formularioRef}
         aria-labelledby="titulo-formulario-oficial"
         className="min-w-0 rounded-xl border border-slate-200 border-t-4 border-t-accent bg-bg-surface p-5 shadow-sm"
       >
         <div className="mb-5 flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  registroEnEdicion
-                    ? 'bg-badge-bolsa-bg text-badge-bolsa-text'
-                    : 'bg-slate-100 text-slate-700'
-                }`}
-              >
-                {registroEnEdicion
-                  ? 'Editando publicación oficial'
-                  : 'Nueva publicación oficial'}
-              </span>
-              {registroEnEdicion && (
+            {registroEnEdicion && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center rounded-full bg-badge-bolsa-bg px-2.5 py-0.5 text-[11px] font-semibold text-badge-bolsa-text">
+                  Editando publicación oficial
+                </span>
                 <span className="numeric-tabular rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
                   {registroEnEdicion.nemonico} · {registroEnEdicion.ejercicio_comercial} · Sec. #
                   {registroEnEdicion.secuencia_evento}
                 </span>
-              )}
-            </div>
+              </div>
+            )}
 
             <h2
               id="titulo-formulario-oficial"
-              className="mt-2 text-lg font-semibold text-primary"
+              className={`${registroEnEdicion ? 'mt-2' : ''} text-lg font-semibold text-primary`}
             >
               {registroEnEdicion
                 ? `Editar / Publicar Oficial — ${registroEnEdicion.nemonico}`
@@ -690,20 +720,30 @@ export default function VistaAdminOficial() {
             <p className="mt-0.5 text-xs text-slate-600">
               {registroEnEdicion
                 ? 'Actualiza factores, monto reajustado o estado de publicación del registro oficial seleccionado.'
-                : 'Completa los datos tributarios del evento para publicarlo en el catálogo oficial de Bolsa.'}
+                : 'Completa los datos tributarios del evento para registrarlo en el catálogo oficial de Bolsa.'}
             </p>
           </div>
 
-          {registroEnEdicion && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={iniciarNuevaCalificacion}
+              onClick={volverAlCatalogo}
               disabled={guardando}
-              className="shrink-0 self-start rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-slate-50 disabled:opacity-60 sm:self-auto"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-slate-50 disabled:opacity-60"
             >
-              Volver a Nueva Calificación
+              ← Volver al catálogo
             </button>
-          )}
+            {registroEnEdicion && (
+              <button
+                type="button"
+                onClick={iniciarNuevaCalificacion}
+                disabled={guardando}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-slate-50 disabled:opacity-60"
+              >
+                Cambiar a nueva calificación
+              </button>
+            )}
+          </div>
         </div>
 
         {cargando && instrumentos.length === 0 ? (
@@ -733,6 +773,7 @@ export default function VistaAdminOficial() {
           />
         )}
       </section>
+      )}
 
       {/* Modal confirmación desactivación lógica oficial */}
       {registroADesactivar && (
