@@ -32,10 +32,10 @@ const BADGE_REALTIME = {
 };
 
 const ESTILO_ESTADO_PUBLICACION = {
-  VIGENTE: 'border-success/30 bg-emerald-50 text-success',
-  PUBLICADO: 'border-badge-bolsa-text/30 bg-badge-bolsa-bg text-badge-bolsa-text',
-  BORRADOR: 'border-warning/30 bg-amber-50 text-warning',
-  RECTIFICADA: 'border-accent/30 bg-blue-50 text-accent',
+  VIGENTE: 'border-success/25 bg-emerald-50 text-success',
+  PUBLICADO: 'border-badge-bolsa-text/25 bg-badge-bolsa-bg text-badge-bolsa-text',
+  BORRADOR: 'border-slate-300 bg-slate-100 text-slate-700',
+  RECTIFICADA: 'border-accent/25 bg-blue-50 text-accent',
 };
 
 function formatearHora(fecha) {
@@ -47,6 +47,44 @@ function formatearHora(fecha) {
     minute: '2-digit',
     second: '2-digit',
   });
+}
+
+function IconoSelloBolsa() {
+  return (
+    <svg
+      className="h-3.5 w-3.5 shrink-0"
+      fill="none"
+      viewBox="0 0 24 24"
+      strokeWidth="2"
+      stroke="currentColor"
+      aria-hidden="true"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+      />
+    </svg>
+  );
+}
+
+function IconoSync() {
+  return (
+    <svg
+      className="h-4 w-4 shrink-0"
+      fill="none"
+      viewBox="0 0 24 24"
+      strokeWidth="2"
+      stroke="currentColor"
+      aria-hidden="true"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
+      />
+    </svg>
+  );
 }
 
 export default function VistaAdminOficial() {
@@ -231,91 +269,89 @@ export default function VistaAdminOficial() {
   const horaSync = formatearHora(ultimaActualizacion);
 
   return (
-    <section className="space-y-5">
-      {/* Encabezado */}
-      <header className="rounded-xl border border-slate-200 bg-bg-surface p-5 shadow-sm">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-primary sm:text-2xl">
-              Administración y Publicación Oficial (Bolsa)
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Crea, edita y publica calificaciones tributarias oficiales de nuam Exchange con
-              precisión de 8 decimales.
-            </p>
+    <section className="min-w-0 space-y-5">
+      {/* Encabezado institucional limpio */}
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-badge-bolsa-text/20 bg-badge-bolsa-bg px-3 py-0.5 text-xs font-semibold text-badge-bolsa-text">
+            <IconoSelloBolsa />
+            <span>Zona Oficial de Bolsa</span>
+          </span>
+          <h1 className="mt-2 text-xl font-semibold tracking-tight text-primary sm:text-2xl">
+            Administración y Publicación Oficial (Bolsa)
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Publica o actualiza los valores oficiales del mercado con precisión de 8 decimales. Los
+            cambios aquí nunca sobrescriben los ajustes privados de las corredoras.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${infoRealtime.contenedor}`}
+          >
+            <span className={`h-2 w-2 rounded-full ${infoRealtime.punto}`} />
+            <span>{infoRealtime.texto}</span>
+            {horaSync && (
+              <span className="numeric-tabular opacity-80">· {horaSync}</span>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${infoRealtime.contenedor}`}
-            >
-              <span className={`h-2 w-2 rounded-full ${infoRealtime.punto}`} />
-              <span>{infoRealtime.texto}</span>
-              {horaSync && (
-                <span className="numeric-tabular opacity-80">· {horaSync}</span>
-              )}
-            </div>
+          <button
+            type="button"
+            onClick={recargar}
+            disabled={cargando || recargando}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {recargando ? 'Sincronizando...' : 'Actualizar'}
+          </button>
 
-            <button
-              type="button"
-              onClick={recargar}
-              disabled={cargando || recargando}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {recargando ? 'Sincronizando...' : 'Actualizar'}
-            </button>
-
-            <button
-              type="button"
-              onClick={iniciarNuevaCalificacion}
-              className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-primary"
-            >
-              + Nueva Calificación Oficial
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={iniciarNuevaCalificacion}
+            className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-primary"
+          >
+            + Nueva Calificación Oficial
+          </button>
         </div>
       </header>
 
-      {/* Nota explícita de aislamiento respecto a calificacion_particular */}
+      {/* Aviso informativo de sincronización en tiempo real */}
       <div
         role="note"
-        className="rounded-xl border border-badge-bolsa-text/25 bg-badge-bolsa-bg/35 px-4 py-3 text-sm text-badge-bolsa-text"
+        className="flex items-center gap-2.5 rounded-xl border border-badge-bolsa-text/20 bg-badge-bolsa-bg/45 px-4 py-2.5 text-xs font-medium text-badge-bolsa-text"
       >
-        <p className="font-semibold">
-          Aislamiento garantizado entre Bolsa y Corredoras
-        </p>
-        <p className="mt-0.5 text-xs">
-          Todas las creaciones, ediciones y publicaciones ejecutadas en este módulo se escriben
-          exclusivamente en la tabla oficial <code className="font-mono">calificacion_oficial</code>{' '}
-          y jamás sobrescriben los ajustes privados registrados por las corredoras en{' '}
-          <code className="font-mono">calificacion_particular</code>.
-        </p>
+        <IconoSync />
+        <span>
+          Las publicaciones vigentes se sincronizan automáticamente en tiempo real con todas las
+          corredoras.
+        </span>
       </div>
 
       {/* Tarjetas resumen */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <article className="rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-xs">
+        <article className="min-w-0 rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-xs">
           <p className="text-xs font-medium text-slate-500">Oficiales activas</p>
           <p className="numeric-tabular mt-1 text-2xl font-semibold text-primary">
             {resumenEstados.total}
           </p>
         </article>
 
-        <article className="rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-xs">
+        <article className="min-w-0 rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-xs">
           <p className="text-xs font-medium text-slate-500">Vigentes / Publicadas</p>
           <p className="numeric-tabular mt-1 text-2xl font-semibold text-success">
             {resumenEstados.publicadas}
           </p>
         </article>
 
-        <article className="rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-xs">
+        <article className="min-w-0 rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-xs">
           <p className="text-xs font-medium text-slate-500">En Borrador</p>
           <p className="numeric-tabular mt-1 text-2xl font-semibold text-warning">
             {resumenEstados.borrador}
           </p>
         </article>
 
-        <article className="rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-xs">
+        <article className="min-w-0 rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-xs">
           <p className="text-xs font-medium text-slate-500">Rectificadas</p>
           <p className="numeric-tabular mt-1 text-2xl font-semibold text-accent">
             {resumenEstados.rectificadas}
@@ -348,97 +384,32 @@ export default function VistaAdminOficial() {
         </div>
       )}
 
-      {/* Formulario oficial */}
-      <section
-        ref={formularioRef}
-        aria-labelledby="titulo-formulario-oficial"
-        className="rounded-xl border border-slate-200 bg-bg-surface p-5 shadow-sm"
-      >
-        <div className="mb-4 flex flex-col gap-2 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2
-              id="titulo-formulario-oficial"
-              className="text-lg font-semibold text-primary"
-            >
-              {registroEnEdicion
-                ? `Editar / Publicar Oficial — ${registroEnEdicion.nemonico} (${registroEnEdicion.ejercicio_comercial} · Sec. #${registroEnEdicion.secuencia_evento})`
-                : 'Registrar y Publicar Nueva Calificación Oficial'}
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-600">
-              {registroEnEdicion
-                ? 'Modifica factores, monto reajustado o estado de publicación del registro oficial seleccionado.'
-                : 'Completa los datos tributarios del evento para publicarlo en calificacion_oficial.'}
-            </p>
-          </div>
-
-          {registroEnEdicion && (
-            <button
-              type="button"
-              onClick={iniciarNuevaCalificacion}
-              disabled={guardando}
-              className="self-start rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-slate-50 disabled:opacity-60"
-            >
-              Volver a Nueva Calificación
-            </button>
-          )}
-        </div>
-
-        {cargando && instrumentos.length === 0 ? (
-          <div aria-busy="true" className="space-y-3 py-4">
-            <div className="h-6 w-56 animate-pulse rounded bg-slate-200" />
-            <div className="h-12 w-full animate-pulse rounded bg-slate-100" />
-            <div className="h-28 w-full animate-pulse rounded bg-slate-100" />
-          </div>
-        ) : (
-          <FormularioTributario
-            key={
-              registroEnEdicion
-                ? `oficial-edit-${registroEnEdicion.calif_oficial_id}`
-                : `oficial-new-${formKey}`
-            }
-            modo="oficial"
-            registroInicial={registroEnEdicion}
-            instrumentos={instrumentos}
-            onGuardar={manejarGuardarOficial}
-            onCancelar={registroEnEdicion ? iniciarNuevaCalificacion : null}
-            textoBotonGuardar={
-              registroEnEdicion
-                ? 'Guardar Cambios Oficiales'
-                : 'Publicar Calificación Oficial'
-            }
-          />
-        )}
-      </section>
-
       {/* Listado de calificaciones oficiales existentes */}
-      <section
-        aria-labelledby="titulo-listado-oficiales"
-        className="space-y-3"
-      >
-        <div className="rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-sm">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
+      <section aria-labelledby="titulo-listado-oficiales" className="min-w-0 space-y-3">
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-sm">
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <h2
                 id="titulo-listado-oficiales"
                 className="text-base font-semibold text-primary"
               >
                 Catálogo de Calificaciones Oficiales Vigentes
               </h2>
-              <p className="text-xs text-slate-600">
-                Carga cualquier registro en el formulario para editarlo/publicarlo o desactívalo
-                lógicamente preservando la bitácora.
+              <p className="mt-0.5 text-xs text-slate-600">
+                Selecciona cualquier publicación para editarla en el formulario inferior o
+                desactívala lógicamente preservando la bitácora.
               </p>
             </div>
-            <span className="numeric-tabular text-xs font-semibold text-primary">
+            <span className="numeric-tabular rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-primary">
               {oficialesFiltradas.length} / {calificacionesOficiales.length} registros
             </span>
           </div>
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4 lg:items-end">
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="oficial-filtro-busqueda"
-                className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
+                className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500"
               >
                 Buscar por nemónico
               </label>
@@ -448,14 +419,14 @@ export default function VistaAdminOficial() {
                 value={filtroBusqueda}
                 onChange={(e) => setFiltroBusqueda(e.target.value)}
                 placeholder="Ej: CHILE-AC, SQM-B..."
-                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-primary placeholder:text-slate-400 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+                className="mt-1.5 block w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-primary placeholder:text-slate-400 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="oficial-filtro-ejercicio"
-                className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
+                className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500"
               >
                 Ejercicio Comercial
               </label>
@@ -463,7 +434,7 @@ export default function VistaAdminOficial() {
                 id="oficial-filtro-ejercicio"
                 value={filtroEjercicio}
                 onChange={(e) => setFiltroEjercicio(e.target.value)}
-                className="numeric-tabular mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+                className="numeric-tabular mt-1.5 block w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
               >
                 <option value="">Todos los años</option>
                 {ejerciciosDisponibles.map((anio) => (
@@ -474,10 +445,10 @@ export default function VistaAdminOficial() {
               </select>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="oficial-filtro-estado"
-                className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
+                className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500"
               >
                 Estado Publicación
               </label>
@@ -485,7 +456,7 @@ export default function VistaAdminOficial() {
                 id="oficial-filtro-estado"
                 value={filtroEstado}
                 onChange={(e) => setFiltroEstado(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+                className="mt-1.5 block w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
               >
                 <option value="Todos">Todos</option>
                 <option value="VIGENTE">VIGENTE</option>
@@ -495,12 +466,12 @@ export default function VistaAdminOficial() {
               </select>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <button
                 type="button"
                 onClick={limpiarFiltrosLocales}
                 disabled={!hayFiltrosActivos}
-                className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-primary disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Limpiar filtros
               </button>
@@ -518,29 +489,29 @@ export default function VistaAdminOficial() {
             <p className="mt-1 text-sm text-slate-600">
               {hayFiltrosActivos
                 ? 'Limpia los filtros para visualizar todo el catálogo oficial.'
-                : 'Utiliza el formulario superior para publicar la primera calificación oficial.'}
+                : 'Utiliza el formulario inferior para publicar la primera calificación oficial.'}
             </p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-bg-surface shadow-sm">
-            <div className="overflow-x-auto">
+          <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-bg-surface shadow-sm">
+            <div className="min-w-0 overflow-x-auto">
               <table className="min-w-full border-collapse text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                <thead className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th
                       scope="col"
-                      className="sticky left-0 z-20 min-w-[200px] border-r border-slate-200 bg-slate-50 px-4 py-3 shadow-[2px_0_6px_-2px_rgba(15,41,66,0.08)]"
+                      className="sticky left-0 z-20 min-w-[210px] border-r border-slate-200 bg-slate-50 px-4 py-3 shadow-[2px_0_6px_-2px_rgba(15,41,66,0.08)]"
                     >
                       Instrumento
-                    </th>
-                    <th scope="col" className="whitespace-nowrap px-4 py-3">
-                      Estado
                     </th>
                     <th scope="col" className="whitespace-nowrap px-4 py-3">
                       Ejercicio / Sec.
                     </th>
                     <th scope="col" className="whitespace-nowrap px-4 py-3">
                       Fecha Pago
+                    </th>
+                    <th scope="col" className="whitespace-nowrap px-4 py-3">
+                      Estado
                     </th>
                     <th scope="col" className="whitespace-nowrap px-4 py-3 text-right">
                       Monto Reajustado
@@ -572,13 +543,20 @@ export default function VistaAdminOficial() {
                     return (
                       <tr
                         key={registro.calif_oficial_id}
+                        aria-current={estaSeleccionado ? 'true' : undefined}
                         className={`group transition-colors ${
                           estaSeleccionado
-                            ? 'bg-badge-bolsa-bg/25'
-                            : 'hover:bg-slate-50'
+                            ? 'bg-badge-bolsa-bg/40'
+                            : 'hover:bg-slate-50/80'
                         }`}
                       >
-                        <td className="sticky left-0 z-10 border-r border-slate-200 bg-bg-surface px-4 py-3 align-top shadow-[2px_0_6px_-2px_rgba(15,41,66,0.08)] group-hover:bg-slate-50">
+                        <td
+                          className={`sticky left-0 z-10 border-r border-slate-200 px-4 py-3.5 align-top shadow-[2px_0_6px_-2px_rgba(15,41,66,0.08)] transition-colors ${
+                            estaSeleccionado
+                              ? 'border-l-4 border-l-accent bg-[#EFF6FF]'
+                              : 'bg-bg-surface group-hover:bg-slate-50'
+                          }`}
+                        >
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-semibold text-primary">
                               {registro.nemonico}
@@ -586,10 +564,15 @@ export default function VistaAdminOficial() {
                             <span className="rounded bg-badge-bolsa-bg px-1.5 py-0.5 text-[10px] font-semibold text-badge-bolsa-text">
                               Bolsa
                             </span>
+                            {estaSeleccionado && (
+                              <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-white">
+                                Editando
+                              </span>
+                            )}
                           </div>
                           {registro.descripcion_instrumento && (
                             <p
-                              className="mt-0.5 max-w-[185px] truncate text-xs text-slate-500"
+                              className="mt-0.5 max-w-[190px] truncate text-xs text-slate-500"
                               title={registro.descripcion_instrumento}
                             >
                               {registro.descripcion_instrumento}
@@ -597,15 +580,7 @@ export default function VistaAdminOficial() {
                           )}
                         </td>
 
-                        <td className="whitespace-nowrap px-4 py-3 align-top">
-                          <span
-                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${claseEstado}`}
-                          >
-                            {estado}
-                          </span>
-                        </td>
-
-                        <td className="whitespace-nowrap px-4 py-3 align-top">
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top">
                           <div className="numeric-tabular font-semibold text-primary">
                             {registro.ejercicio_comercial}
                           </div>
@@ -614,29 +589,41 @@ export default function VistaAdminOficial() {
                           </div>
                         </td>
 
-                        <td className="numeric-tabular whitespace-nowrap px-4 py-3 align-top text-slate-700">
+                        <td className="numeric-tabular whitespace-nowrap px-4 py-3.5 align-top text-slate-700">
                           {registro.fecha_pago}
                         </td>
 
-                        <td className="numeric-tabular whitespace-nowrap px-4 py-3 text-right align-top font-medium text-primary">
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${claseEstado}`}
+                          >
+                            {estado}
+                          </span>
+                        </td>
+
+                        <td className="numeric-tabular whitespace-nowrap px-4 py-3.5 text-right align-top font-medium text-primary">
                           {formatearDecimalTributario(registro.monto_reajustado)}
                         </td>
 
-                        <td className="numeric-tabular whitespace-nowrap px-4 py-3 text-right align-top text-primary">
+                        <td className="numeric-tabular whitespace-nowrap px-4 py-3.5 text-right align-top text-primary">
                           {formatearDecimalTributario(registro.factor_08)}
                         </td>
 
-                        <td className="numeric-tabular whitespace-nowrap px-4 py-3 text-right align-top font-semibold text-success">
+                        <td className="numeric-tabular whitespace-nowrap px-4 py-3.5 text-right align-top font-semibold text-success">
                           {formatearDecimalTributario(registro.suma_factores_8_16)}
                         </td>
 
-                        <td className="whitespace-nowrap px-4 py-3 text-right align-top">
+                        <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
                           <div className="inline-flex items-center justify-end gap-2">
                             <button
                               type="button"
                               onClick={() => seleccionarParaEditar(registro)}
                               disabled={guardando}
-                              className="rounded-md border border-accent/30 bg-badge-bolsa-bg/50 px-2.5 py-1 text-xs font-semibold text-badge-bolsa-text transition-colors hover:bg-badge-bolsa-bg disabled:opacity-50"
+                              className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                                estaSeleccionado
+                                  ? 'border-accent bg-accent text-white shadow-2xs'
+                                  : 'border-accent/25 bg-badge-bolsa-bg/50 text-badge-bolsa-text hover:bg-badge-bolsa-bg'
+                              }`}
                             >
                               {estaSeleccionado ? 'En edición' : 'Editar / Publicar'}
                             </button>
@@ -648,7 +635,7 @@ export default function VistaAdminOficial() {
                                 setRegistroADesactivar(registro);
                               }}
                               disabled={guardando}
-                              className="rounded-md border border-error/30 bg-red-50 px-2.5 py-1 text-xs font-medium text-error transition-colors hover:bg-red-100 disabled:opacity-50"
+                              className="rounded-lg border border-error/25 bg-red-50 px-2.5 py-1 text-xs font-medium text-error transition-colors hover:bg-red-100 disabled:opacity-50"
                             >
                               Desactivar
                             </button>
@@ -661,6 +648,89 @@ export default function VistaAdminOficial() {
               </table>
             </div>
           </div>
+        )}
+      </section>
+
+      {/* Contenedor del formulario oficial */}
+      <section
+        ref={formularioRef}
+        aria-labelledby="titulo-formulario-oficial"
+        className="min-w-0 rounded-xl border border-slate-200 border-t-4 border-t-accent bg-bg-surface p-5 shadow-sm"
+      >
+        <div className="mb-5 flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  registroEnEdicion
+                    ? 'bg-badge-bolsa-bg text-badge-bolsa-text'
+                    : 'bg-slate-100 text-slate-700'
+                }`}
+              >
+                {registroEnEdicion
+                  ? 'Editando publicación oficial'
+                  : 'Nueva publicación oficial'}
+              </span>
+              {registroEnEdicion && (
+                <span className="numeric-tabular rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                  {registroEnEdicion.nemonico} · {registroEnEdicion.ejercicio_comercial} · Sec. #
+                  {registroEnEdicion.secuencia_evento}
+                </span>
+              )}
+            </div>
+
+            <h2
+              id="titulo-formulario-oficial"
+              className="mt-2 text-lg font-semibold text-primary"
+            >
+              {registroEnEdicion
+                ? `Editar / Publicar Oficial — ${registroEnEdicion.nemonico}`
+                : 'Registrar y Publicar Nueva Calificación Oficial'}
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-600">
+              {registroEnEdicion
+                ? 'Actualiza factores, monto reajustado o estado de publicación del registro oficial seleccionado.'
+                : 'Completa los datos tributarios del evento para publicarlo en el catálogo oficial de Bolsa.'}
+            </p>
+          </div>
+
+          {registroEnEdicion && (
+            <button
+              type="button"
+              onClick={iniciarNuevaCalificacion}
+              disabled={guardando}
+              className="shrink-0 self-start rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-slate-50 disabled:opacity-60 sm:self-auto"
+            >
+              Volver a Nueva Calificación
+            </button>
+          )}
+        </div>
+
+        {cargando && instrumentos.length === 0 ? (
+          <div aria-busy="true" className="space-y-3 py-4">
+            <div className="h-6 w-56 animate-pulse rounded bg-slate-200" />
+            <div className="h-12 w-full animate-pulse rounded bg-slate-100" />
+            <div className="h-28 w-full animate-pulse rounded bg-slate-100" />
+          </div>
+        ) : (
+          <FormularioTributario
+            key={
+              registroEnEdicion
+                ? `oficial-edit-${registroEnEdicion.calif_oficial_id}`
+                : `oficial-new-${formKey}`
+            }
+            modo="oficial"
+            layout="pagina"
+            registroInicial={registroEnEdicion}
+            instrumentos={instrumentos}
+            onGuardar={manejarGuardarOficial}
+            onCancelar={registroEnEdicion ? iniciarNuevaCalificacion : null}
+            textoBotonGuardar={
+              registroEnEdicion
+                ? 'Guardar Cambios Oficiales'
+                : 'Publicar Calificación Oficial'
+            }
+          />
         )}
       </section>
 

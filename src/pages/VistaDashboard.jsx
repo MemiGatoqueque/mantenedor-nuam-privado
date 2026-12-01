@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import FormularioTributario from '../components/FormularioTributario.jsx';
 import TablaCalificaciones from '../components/TablaCalificaciones.jsx';
 import { useAuth } from '../hooks/useAuth.js';
@@ -161,99 +160,121 @@ export default function VistaDashboard() {
   const horaSync = formatearHora(ultimaActualizacion);
 
   return (
-    <section className="space-y-5">
-      {/* Encabezado principal */}
-      <header className="rounded-xl border border-slate-200 bg-bg-surface p-5 shadow-sm">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-primary sm:text-2xl">
-              Calificaciones Tributarias
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              {esCorredor
-                ? `Vista operativa para ${razonSocial ?? 'tu corredora'}: tus ajustes particulares prevalecen sobre el registro oficial sin modificarlo.`
-                : rol === 'auditor'
-                  ? 'Consulta transversal de solo lectura sobre calificaciones oficiales de Bolsa y ajustes vigentes de corredoras.'
-                  : 'Vista de consulta de calificaciones oficiales vigentes publicadas en nuam Exchange.'}
-            </p>
-          </div>
+    <section className="min-w-0 space-y-5">
+      {/* Encabezado limpio */}
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold tracking-tight text-primary sm:text-2xl">
+            Panel de Calificaciones Tributarias
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {esCorredor
+              ? `Consulta las publicaciones de Bolsa y administra los ajustes de ${razonSocial ?? 'tu corredora'}.`
+              : rol === 'auditor'
+                ? 'Consulta de solo lectura: publicaciones de Bolsa y ajustes vigentes de las corredoras.'
+                : 'Consulta las calificaciones oficiales vigentes publicadas en nuam Exchange.'}
+          </p>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${infoRealtime.contenedor}`}
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+        {rol === 'auditor' && (
+          <span
+            title="Modo consulta: no puedes crear, editar ni eliminar registros"
+            className="inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"
+          >
+            Solo lectura
+          </span>
+        )}
+        <div
+          className={`inline-flex shrink-0 items-center gap-1 self-start rounded-full border py-1 pl-3 pr-1 text-xs font-semibold ${infoRealtime.contenedor}`}
+        >
+          <span className={`h-2 w-2 rounded-full ${infoRealtime.punto}`} />
+          <span className="ml-1">{infoRealtime.texto}</span>
+          {horaSync && <span className="numeric-tabular opacity-80">· {horaSync}</span>}
+          <button
+            type="button"
+            onClick={recargar}
+            disabled={cargando || recargando}
+            aria-label="Actualizar"
+            title="Actualizar"
+            className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-current transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <svg
+              className={`h-3.5 w-3.5 ${recargando ? 'animate-spin' : ''}`}
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth="2"
+              stroke="currentColor"
+              aria-hidden="true"
             >
-              <span className={`h-2 w-2 rounded-full ${infoRealtime.punto}`} />
-              <span>{infoRealtime.texto}</span>
-              {horaSync && (
-                <span className="numeric-tabular opacity-80">· {horaSync}</span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={recargar}
-              disabled={cargando || recargando}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {recargando ? 'Sincronizando...' : 'Actualizar'}
-            </button>
-
-            {esCorredor && (
-              <Link
-                to="/calculo-manual"
-                className="inline-flex items-center rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-primary"
-              >
-                + Nuevo Ingreso Manual
-              </Link>
-            )}
-          </div>
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M16.023 9.348h4.992V4.356M2.985 19.644v-4.992h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182"
+              />
+            </svg>
+          </button>
+        </div>
         </div>
       </header>
 
-      {/* Tarjetas resumen compactas */}
+      {/* KPI compactos */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <article className="rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-slate-500">Vigentes mostradas</p>
-          <p className="numeric-tabular mt-1 text-2xl font-semibold text-primary">
-            {resumen.totalFiltradas}
-            <span className="ml-1.5 text-xs font-normal text-slate-500">
-              / {resumen.totalVigentes}
+        <article className="rounded-xl border border-slate-200 bg-bg-surface px-4 py-3 shadow-xs">
+          <p className="text-xs font-medium text-slate-500">Calificaciones vigentes</p>
+          <p className="mt-1 flex items-baseline justify-between gap-2">
+            <span className="numeric-tabular text-2xl font-semibold text-primary">
+              {resumen.totalFiltradas}
+            </span>
+            <span className="text-xs text-slate-500">de {resumen.totalVigentes}</span>
+          </p>
+        </article>
+
+        <article className="rounded-xl border border-slate-200 bg-bg-surface px-4 py-3 shadow-xs">
+          <p className="text-xs font-medium text-slate-500">Publicaciones de Bolsa</p>
+          <p className="mt-1 flex items-baseline justify-between gap-2">
+            <span className="numeric-tabular text-2xl font-semibold text-badge-bolsa-text">
+              {resumen.bolsa}
+            </span>
+            <span className="rounded-full bg-badge-bolsa-bg px-2 py-0.5 text-[10px] font-semibold text-badge-bolsa-text">
+              Datos oficiales
             </span>
           </p>
         </article>
 
-        <article className="rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-slate-500">Origen Bolsa</p>
-          <p className="numeric-tabular mt-1 text-2xl font-semibold text-badge-bolsa-text">
-            {resumen.bolsa}
+        <article className="rounded-xl border border-slate-200 bg-bg-surface px-4 py-3 shadow-xs">
+          <p className="text-xs font-medium text-slate-500">Ajustes de Corredora</p>
+          <p className="mt-1 flex items-baseline justify-between gap-2">
+            <span className="numeric-tabular text-2xl font-semibold text-badge-corredora-text">
+              {resumen.corredora}
+            </span>
+            <span className="rounded-full bg-badge-corredora-bg px-2 py-0.5 text-[10px] font-semibold text-badge-corredora-text">
+              Ajustes privados
+            </span>
           </p>
         </article>
 
-        <article className="rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-slate-500">Ajustes Corredora</p>
-          <p className="numeric-tabular mt-1 text-2xl font-semibold text-badge-corredora-text">
-            {resumen.corredora}
-          </p>
-        </article>
-
-        <article className="rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-slate-500">Instrumentos</p>
-          <p className="numeric-tabular mt-1 text-2xl font-semibold text-primary">
-            {resumen.instrumentosCubiertos}
+        <article className="rounded-xl border border-slate-200 bg-bg-surface px-4 py-3 shadow-xs">
+          <p className="text-xs font-medium text-slate-500">Instrumentos activos</p>
+          <p className="mt-1 flex items-baseline justify-between gap-2">
+            <span className="numeric-tabular text-2xl font-semibold text-primary">
+              {resumen.instrumentosCubiertos}
+            </span>
+            <span className="text-xs text-slate-500">Emisores distintos</span>
           </p>
         </article>
       </div>
 
-      {/* Barra de filtros responsive (1 col móvil, 2 cols tablet, horizontal >= 1024px) */}
+      {/* Filtros en fila + leyenda */}
       <section
         aria-label="Filtros de calificaciones"
         className="rounded-xl border border-slate-200 bg-bg-surface p-4 shadow-sm"
       >
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-5 lg:items-end">
-          <div>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_1.5fr_auto] lg:items-end">
+          <div className="min-w-0">
             <label
               htmlFor="filtro-mercado"
-              className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
+              className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500"
             >
               Mercado
             </label>
@@ -272,10 +293,10 @@ export default function VistaDashboard() {
             </select>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="filtro-origen"
-              className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
+              className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500"
             >
               Origen
             </label>
@@ -291,18 +312,18 @@ export default function VistaDashboard() {
             </select>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="filtro-ejercicio"
-              className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
+              className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500"
             >
-              Ejercicio Comercial
+              Ejercicio
             </label>
             <select
               id="filtro-ejercicio"
               value={filtros.ejercicioComercial}
               onChange={(e) => actualizarFiltro('ejercicioComercial', e.target.value)}
-              className="numeric-tabular mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
             >
               <option value="">Todos los años</option>
               {ejerciciosDisponibles.map((anio) => (
@@ -313,21 +334,33 @@ export default function VistaDashboard() {
             </select>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="filtro-busqueda"
-              className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
+              className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500"
             >
-              Buscar por nemónico
+              Buscar nemónico
             </label>
-            <input
-              id="filtro-busqueda"
-              type="search"
-              value={filtros.busqueda}
-              onChange={(e) => actualizarFiltro('busqueda', e.target.value)}
-              placeholder="Ej: CHILE-AC, SQM-B..."
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-primary placeholder:text-slate-400 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
-            />
+            <div className="relative">
+              <input
+                id="filtro-busqueda"
+                type="search"
+                value={filtros.busqueda}
+                onChange={(e) => actualizarFiltro('busqueda', e.target.value)}
+                placeholder="Ej: CHILE-AC, SQM-B..."
+                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-9 text-sm text-primary placeholder:text-slate-400 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 [&::-webkit-search-cancel-button]:appearance-none"
+              />
+              {filtros.busqueda && (
+                <button
+                  type="button"
+                  onClick={() => actualizarFiltro('busqueda', '')}
+                  aria-label="Borrar búsqueda"
+                  className="absolute right-1.5 top-1/2 mt-0.5 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-base leading-none text-slate-400 transition-colors hover:bg-slate-100 hover:text-primary"
+                >
+                  ×
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="md:col-span-2 lg:col-span-1">
@@ -335,11 +368,26 @@ export default function VistaDashboard() {
               type="button"
               onClick={limpiarFiltros}
               disabled={!hayFiltrosActivos}
-              className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-lg px-3 py-2 text-sm font-medium text-accent transition-colors hover:bg-badge-bolsa-bg/60 disabled:cursor-not-allowed disabled:opacity-50 lg:w-auto"
             >
               Limpiar filtros
             </button>
           </div>
+        </div>
+
+        <div className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+          <span className="flex items-center gap-2">
+            <span className="rounded-full bg-badge-bolsa-bg px-2 py-0.5 text-[11px] font-semibold text-badge-bolsa-text">
+              Bolsa
+            </span>
+            Dato oficial publicado por la bolsa.
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="rounded-full bg-badge-corredora-bg px-2 py-0.5 text-[11px] font-semibold text-badge-corredora-text">
+              Corredora
+            </span>
+            Ajuste privado que prevalece sin alterar el oficial.
+          </span>
         </div>
       </section>
 
@@ -374,6 +422,7 @@ export default function VistaDashboard() {
         soloLectura={soloLectura}
         mostrarCorredora={rol === 'auditor'}
         hayFiltrosActivos={hayFiltrosActivos}
+        textoBusqueda={filtros.busqueda}
         onCrearAjuste={(registro) => {
           setMensajeExito(null);
           setRegistroEnModal(registro);
@@ -403,8 +452,8 @@ export default function VistaDashboard() {
               <div>
                 <h2 id="modal-titulo-ajuste" className="text-lg font-semibold text-primary">
                   {registroEnModal.calif_particular_id
-                    ? `Editar ajuste particular — ${registroEnModal.nemonico}`
-                    : `Crear ajuste particular sobre ${registroEnModal.nemonico}`}
+                    ? `Editar ajuste — ${registroEnModal.nemonico}`
+                    : `Crear ajuste — ${registroEnModal.nemonico}`}
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-600">
                   Ejercicio {registroEnModal.ejercicio_comercial} · Secuencia #
@@ -417,9 +466,9 @@ export default function VistaDashboard() {
                 onClick={() => !guardando && setRegistroEnModal(null)}
                 disabled={guardando}
                 aria-label="Cerrar modal"
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xl leading-none text-slate-500 transition-colors hover:bg-slate-100 hover:text-primary disabled:opacity-50"
               >
-                Cerrar
+                <span aria-hidden="true">×</span>
               </button>
             </div>
 
@@ -443,7 +492,7 @@ export default function VistaDashboard() {
         </div>
       )}
 
-      {/* Modal de confirmación para eliminación lógica (activo = false) */}
+      {/* Modal de confirmación para desactivar un ajuste */}
       {registroAEliminar && esCorredor && (
         <div
           role="dialog"
@@ -452,9 +501,23 @@ export default function VistaDashboard() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-primary/50 p-4"
         >
           <div className="w-full max-w-md rounded-xl border border-slate-200 bg-bg-surface p-6 shadow-xl">
-            <h2 id="modal-titulo-eliminar" className="text-lg font-semibold text-primary">
-              Confirmar eliminación lógica
-            </h2>
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-error"
+              >
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
+                  />
+                </svg>
+              </span>
+              <h2 id="modal-titulo-eliminar" className="text-lg font-semibold text-primary">
+                Confirmar eliminación lógica
+              </h2>
+            </div>
             <p className="mt-2 text-sm text-slate-600">
               ¿Deseas desactivar el ajuste particular de{' '}
               <strong className="font-semibold text-primary">{registroAEliminar.nemonico}</strong>{' '}
@@ -463,9 +526,9 @@ export default function VistaDashboard() {
               Sec. <span className="numeric-tabular">#{registroAEliminar.secuencia_evento}</span>)?
             </p>
             <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-              El registro quedará marcado como inactivo (<code className="font-mono">activo = false</code>)
-              preservando la trazabilidad en auditoría. Si existe una calificación oficial de Bolsa,
-              esta volverá a mostrarse como vigente.
+              Este ajuste dejará de aparecer en tu panel, pero su historial se conservará en
+              auditoría. Si existe una publicación oficial de Bolsa, volverá a mostrarse
+              automáticamente.
             </p>
 
             {errorModalEliminar && (

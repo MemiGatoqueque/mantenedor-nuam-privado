@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import BarraNavegacion from './components/BarraNavegacion.jsx';
 import RutaProtegida from './components/RutaProtegida.jsx';
 import VistaAdminOficial from './pages/VistaAdminOficial.jsx';
@@ -9,10 +9,16 @@ import VistaDashboard from './pages/VistaDashboard.jsx';
 import VistaLogin from './pages/VistaLogin.jsx';
 
 export default function App() {
+  const { pathname } = useLocation();
+
+  if (pathname === '/login') {
+    return <VistaLogin />;
+  }
+
   return (
-    <div className="min-h-screen bg-bg-app font-sans text-primary">
+    <div className="min-h-screen bg-bg-app font-sans text-primary lg:pl-60">
       <BarraNavegacion />
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full min-w-0 max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
         <Routes>
           <Route path="/login" element={<VistaLogin />} />
           <Route path="/" element={<Navigate to="/dashboard" replace />} />

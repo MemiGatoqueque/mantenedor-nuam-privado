@@ -40,28 +40,15 @@ export default function VistaCalculoManual() {
 
   return (
     <section className="space-y-5">
-      <header className="rounded-xl border border-slate-200 bg-bg-surface p-5 shadow-sm">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-primary sm:text-2xl">
-              Cálculo y Registro Manual
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Ingresa una calificación tributaria particular para{' '}
-              <strong className="font-semibold text-primary">
-                {razonSocial ?? 'tu corredora'}
-              </strong>{' '}
-              con control exacto de 8 decimales mediante Decimal.js.
-            </p>
-          </div>
-
-          <Link
-            to="/dashboard"
-            className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-slate-50"
-          >
-            Volver al Dashboard
-          </Link>
-        </div>
+      <header>
+        <h1 className="text-xl font-semibold tracking-tight text-primary sm:text-2xl">
+          Cálculo y Registro Manual
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Registra un ajuste tributario particular para{' '}
+          <strong className="font-semibold text-primary">{razonSocial ?? 'tu corredora'}</strong>.
+          El sistema valida automáticamente la precisión a 8 decimales.
+        </p>
       </header>
 
       {error && (
@@ -78,8 +65,20 @@ export default function VistaCalculoManual() {
           role="status"
           className="rounded-xl border border-success/30 bg-emerald-50 p-6 shadow-sm"
         >
-          <h2 className="text-lg font-semibold text-success">
-            Calificación particular guardada correctamente
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-success">
+            <svg
+              className="h-5 w-5 shrink-0 text-success"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fillRule="evenodd"
+                d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z"
+                clipRule="evenodd"
+              />
+            </svg>
+            <span>Calificación particular guardada correctamente</span>
           </h2>
           <p className="mt-1 text-sm text-slate-700">
             El registro de{' '}
@@ -126,6 +125,7 @@ export default function VistaCalculoManual() {
         <FormularioTributario
           key={formKey}
           modo="particular"
+          layout="pagina"
           instrumentos={instrumentos}
           onGuardar={manejarGuardar}
           textoBotonGuardar="Calcular y Guardar"

@@ -76,7 +76,7 @@ async function iniciarSesionUI(page, email, password) {
   await expect(page.locator('#login-email')).toBeVisible();
   await page.locator('#login-email').fill(email);
   await page.locator('#login-password').fill(password);
-  await page.getByRole('button', { name: 'Ingresar al Mantenedor' }).click();
+  await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
   await expect(
     page.getByRole('heading', { name: 'Calificaciones Tributarias', level: 1 })

@@ -1,17 +1,15 @@
-import { Fragment, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   FACTORES_SUMA_8_16,
+  LIMITE_SUMA_FACTORES_8_16,
   TODOS_LOS_FACTORES,
   esFactorCero,
   formatearDecimalTributario,
+  validarSumaFactores8a16,
 } from '../utils/validadorTributario.js';
 
-const FACTORES_COMPLEMENTARIOS = TODOS_LOS_FACTORES.filter(
-  (clave) => !FACTORES_SUMA_8_16.includes(clave)
-);
-
-function etiquetaCortaFactor(clave) {
-  return clave.replace('factor_', 'F');
+function etiquetaFactor(clave) {
+  return `Factor ${clave.replace('factor_', '')}`;
 }
 
 function obtenerClaveFila(registro, indice) {
@@ -21,9 +19,232 @@ function obtenerClaveFila(registro, indice) {
   if (registro?.calif_oficial_id) {
     return `of-${registro.calif_oficial_id}`;
   }
-  return `row-${registro?.instrumento_id ?? 'inst'}-${registro?.ejercicio_comercial ?? 'anio'}-${
-    registro?.secuencia_evento ?? indice
-  }`;
+  return `row-${registro?.instrumento_id ?? 'inst'}-${registro?.ejercicio_comercial ?? 'anio'}-${registro?.secuencia_evento ?? indice
+    }`;
+}
+
+function BadgeOrigen({ esCorredora }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${esCorredora
+        ? 'bg-badge-corredora-bg text-badge-corredora-text'
+        : 'bg-badge-bolsa-bg text-badge-bolsa-text'
+        }`}
+    >
+      {esCorredora ? 'Corredora' : 'Bolsa'}
+    </span>
+  );
+}
+
+function sumaCumpleLimite(registro) {
+  try {
+    return validarSumaFactores8a16(registro);
+  } catch {
+    return false;
+  }
+}
+
+function InspectorFactores({ registro, esAjusteVigente, onCerrar }) {
+  const [pestana, setPestana] = useState('principales');
+  const botonCerrarRef = useRef(null);
+  const esCorredora = registro.origen_datos === 'Corredora';
+  const cumple = sumaCumpleLimite(registro);
+  const claves = pestana === 'principales' ? FACTORES_SUMA_8_16 : TODOS_LOS_FACTORES;
+  const cantidadConValor = TODOS_LOS_FACTORES.filter(
+    (clave) => !esFactorCero(formatearDecimalTributario(registro[clave]))
+  ).length;
+
+  useEffect(() => {
+    const elementoPrevio = document.activeElement;
+    const overflowPrevio = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    botonCerrarRef.current?.focus();
+
+    function manejarTecla(event) {
+      if (event.key === 'Escape') {
+        onCerrar();
+      }
+    }
+    window.addEventListener('keydown', manejarTecla);
+
+    return () => {
+      window.removeEventListener('keydown', manejarTecla);
+      document.body.style.overflow = overflowPrevio;
+      if (elementoPrevio instanceof HTMLElement && document.contains(elementoPrevio)) {
+        elementoPrevio.focus();
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div className="fixed inset-0 z-50">
+      <div
+        className="absolute inset-0 bg-primary/40"
+        onClick={onCerrar}
+        aria-hidden="true"
+      />
+
+      <aside
+        role="complementary"
+        aria-label="Inspector de factores"
+        className="absolute inset-y-0 right-0 flex w-full max-w-[420px] flex-col border-l border-slate-200 bg-bg-surface shadow-xl transition-transform duration-200 starting:translate-x-full"
+      >
+        <div className="flex-none border-b border-slate-200 px-5 py-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Inspector de factores
+              </p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-semibold text-primary">{registro.nemonico}</h2>
+                <BadgeOrigen esCorredora={esCorredora} />
+              </div>
+              {registro.descripcion_instrumento && (
+                <p className="mt-0.5 text-sm text-slate-600">
+                  {registro.descripcion_instrumento}
+                  {registro.mercado_codigo ? ` · ${registro.mercado_codigo}` : ''}
+                </p>
+              )}
+            </div>
+            <button
+              ref={botonCerrarRef}
+              type="button"
+              onClick={onCerrar}
+              aria-label="Cerrar inspector"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-primary"
+            >
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 rounded-lg bg-slate-50 px-3 py-2.5 text-xs">
+            <div className="min-w-0">
+              <dt className="text-slate-500">Ejercicio / Sec.</dt>
+              <dd className="numeric-tabular mt-0.5 whitespace-nowrap font-semibold text-primary">
+                {registro.ejercicio_comercial} / {registro.secuencia_evento}
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-slate-500">Fecha de pago</dt>
+              <dd className="numeric-tabular mt-0.5 whitespace-nowrap font-semibold text-primary">
+                {registro.fecha_pago}
+              </dd>
+            </div>
+            <div className="col-span-2 min-w-0">
+              <dt className="text-slate-500">Monto reajustado</dt>
+              <dd className="numeric-tabular mt-0.5 whitespace-nowrap font-semibold text-primary">
+                {formatearDecimalTributario(registro.monto_reajustado)}
+              </dd>
+            </div>
+          </dl>
+
+          {esCorredora && registro.corredora_nombre && (
+            <p className="mt-2 text-xs font-medium text-badge-corredora-text">
+              Ajuste privado de {registro.corredora_nombre}
+            </p>
+          )}
+
+          {!esCorredora && (
+            <p className="mt-2 text-xs text-slate-500">
+              Dato oficial publicado por Bolsa: es de solo lectura.
+            </p>
+          )}
+
+          {esAjusteVigente && (
+            <p className="mt-2 text-xs text-success">
+              Ajuste vigente sobre el registro oficial (datos oficiales preservados).
+            </p>
+          )}
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          <div className="rounded-xl border border-slate-200 bg-bg-app px-3 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-600">Suma F8–F16</span>
+              <span
+                className={`numeric-tabular rounded-full px-2 py-0.5 text-[11px] font-semibold ${cumple ? 'bg-emerald-50 text-success' : 'bg-red-50 text-error'
+                  }`}
+              >
+                {cumple ? '≤' : '>'} {LIMITE_SUMA_FACTORES_8_16}
+              </span>
+            </div>
+            <p
+              className={`numeric-tabular mt-1 text-2xl font-semibold ${cumple ? 'text-primary' : 'text-error'
+                }`}
+            >
+              {formatearDecimalTributario(registro.suma_factores_8_16)}
+            </p>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Conjunto de factores"
+            className="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1"
+          >
+            {[
+              { id: 'principales', texto: 'Principales (F08–F16)' },
+              { id: 'todos', texto: `Todos (30) · ${cantidadConValor} con valor` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                id={`tab-factores-${tab.id}`}
+                aria-selected={pestana === tab.id}
+                aria-controls="panel-factores"
+                onClick={() => setPestana(tab.id)}
+                className={`rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${pestana === tab.id
+                  ? 'bg-white text-primary shadow-xs'
+                  : 'text-slate-600 hover:text-primary'
+                  }`}
+              >
+                {tab.texto}
+              </button>
+            ))}
+          </div>
+
+          <ul
+            id="panel-factores"
+            role="tabpanel"
+            aria-labelledby={`tab-factores-${pestana}`}
+            className="mt-3 divide-y divide-slate-100 rounded-lg border border-slate-200"
+          >
+            {claves.map((clave) => {
+              const valor = formatearDecimalTributario(registro[clave]);
+              const esCero = esFactorCero(valor);
+              return (
+                <li key={clave} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                  <span className={esCero ? 'text-slate-400' : 'font-medium text-primary'}>
+                    {etiquetaFactor(clave)}
+                  </span>
+                  <span
+                    className={`numeric-tabular text-xs ${esCero ? 'text-slate-400' : 'font-semibold text-primary'
+                      }`}
+                  >
+                    {valor}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+
+          <p className="mt-3 text-xs text-slate-500">
+            La suma de F08 a F16 no puede superar {LIMITE_SUMA_FACTORES_8_16}.
+          </p>
+        </div>
+      </aside>
+    </div>
+  );
 }
 
 export default function TablaCalificaciones({
@@ -32,21 +253,18 @@ export default function TablaCalificaciones({
   soloLectura = true,
   mostrarCorredora = false,
   hayFiltrosActivos = false,
+  textoBusqueda = '',
   onCrearAjuste,
   onEditarParticular,
   onEliminarParticular,
   onLimpiarFiltros,
 }) {
-  const [filasExpandidas, setFilasExpandidas] = useState({});
+  const [claveSeleccionada, setClaveSeleccionada] = useState(null);
 
-  const totalColumnas = soloLectura ? 8 : 9;
-
-  function alternarFila(claveFila) {
-    setFilasExpandidas((prev) => ({
-      ...prev,
-      [claveFila]: !prev[claveFila],
-    }));
-  }
+  const indiceSeleccionado = claveSeleccionada
+    ? calificaciones.findIndex((reg, idx) => obtenerClaveFila(reg, idx) === claveSeleccionada)
+    : -1;
+  const registroSeleccionado = indiceSeleccionado >= 0 ? calificaciones[indiceSeleccionado] : null;
 
   if (cargando && calificaciones.length === 0) {
     return (
@@ -65,16 +283,19 @@ export default function TablaCalificaciones({
   }
 
   if (!cargando && calificaciones.length === 0) {
+    const tituloVacio = textoBusqueda.trim()
+      ? `No encontramos resultados para «${textoBusqueda.trim()}»`
+      : 'No hay calificaciones que coincidan con los filtros aplicados';
     return (
       <div className="rounded-xl border border-slate-200 bg-bg-surface p-8 text-center shadow-sm">
         <p className="text-base font-semibold text-primary">
           {hayFiltrosActivos
-            ? 'No hay calificaciones que coincidan con los filtros aplicados'
+            ? tituloVacio
             : 'Aún no existen calificaciones tributarias vigentes para mostrar'}
         </p>
         <p className="mt-1 text-sm text-slate-600">
           {hayFiltrosActivos
-            ? 'Ajusta los criterios de búsqueda o limpia los filtros para ver todo el listado.'
+            ? 'Prueba con otra búsqueda o vuelve a ver todo el listado.'
             : 'Cuando se publiquen calificaciones oficiales o registres ajustes particulares, aparecerán aquí.'}
         </p>
         {hayFiltrosActivos && typeof onLimpiarFiltros === 'function' && (
@@ -83,7 +304,7 @@ export default function TablaCalificaciones({
             onClick={onLimpiarFiltros}
             className="mt-4 inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-slate-50"
           >
-            Limpiar filtros
+            Ver todas las calificaciones
           </button>
         )}
       </div>
@@ -91,12 +312,9 @@ export default function TablaCalificaciones({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-bg-surface shadow-sm">
+    <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-bg-surface shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xs text-slate-600">
-        <span>
-          Desliza horizontalmente en pantallas pequeñas para revisar montos y factores; la columna{' '}
-          <strong className="font-semibold text-primary">Instrumento</strong> permanece fija.
-        </span>
+        <span>Selecciona una fila para ver el detalle de sus factores tributarios.</span>
         <span className="numeric-tabular font-medium text-primary">
           {calificaciones.length}{' '}
           {calificaciones.length === 1 ? 'registro vigente' : 'registros vigentes'}
@@ -105,309 +323,197 @@ export default function TablaCalificaciones({
 
       <div className="overflow-x-auto">
         <table className="min-w-full border-collapse text-left text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
+          <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             <tr>
               <th
                 scope="col"
-                className="sticky left-0 z-20 min-w-[220px] border-r border-slate-200 bg-slate-50 px-4 py-3 shadow-[2px_0_6px_-2px_rgba(15,41,66,0.08)]"
+                className="sticky left-0 z-20 min-w-[170px] border-r border-slate-200 bg-slate-50 px-3 py-3 shadow-[2px_0_6px_-2px_rgba(15,41,66,0.08)]"
               >
                 Instrumento
               </th>
-              <th scope="col" className="min-w-[165px] px-4 py-3">
+              <th scope="col" className="min-w-[120px] px-3 py-3">
                 Origen
               </th>
-              <th scope="col" className="whitespace-nowrap px-4 py-3">
+              <th scope="col" className="whitespace-nowrap px-3 py-3">
                 Ejercicio / Sec.
               </th>
-              <th scope="col" className="whitespace-nowrap px-4 py-3">
+              <th scope="col" className="whitespace-nowrap px-3 py-3">
                 Fecha Pago
               </th>
-              <th scope="col" className="whitespace-nowrap px-4 py-3 text-right">
+              <th scope="col" className="whitespace-nowrap px-3 py-3 text-right">
                 Monto Reajustado
               </th>
-              <th scope="col" className="whitespace-nowrap px-4 py-3 text-right">
-                Factor 8
-              </th>
-              <th scope="col" className="whitespace-nowrap px-4 py-3 text-right">
-                Factor 9
-              </th>
-              <th scope="col" className="whitespace-nowrap px-4 py-3 text-right">
+              <th scope="col" className="whitespace-nowrap px-3 py-3 text-right">
                 Suma F8–F16
               </th>
               {!soloLectura && (
-                <th scope="col" className="whitespace-nowrap px-4 py-3 text-right">
+                <th scope="col" className="whitespace-nowrap px-3 py-3 text-right">
                   Acciones
                 </th>
               )}
+              <th scope="col" className="relative w-16 pl-6 pr-4 py-3">
+                <span className="sr-only">Detalle</span>
+              </th>
             </tr>
           </thead>
 
           <tbody className="divide-y divide-slate-200 bg-bg-surface">
             {calificaciones.map((registro, indice) => {
               const claveFila = obtenerClaveFila(registro, indice);
-              const estaExpandida = Boolean(filasExpandidas[claveFila]);
+              const seleccionada = claveFila === claveSeleccionada && registroSeleccionado;
               const esCorredora = registro.origen_datos === 'Corredora';
               const esAjusteVigente =
                 Boolean(registro.es_ajuste_particular) && Boolean(registro.tiene_respaldo_oficial);
+              const fondoCelda = seleccionada ? 'bg-sky-50' : 'bg-bg-surface group-hover:bg-slate-50';
 
               return (
-                <Fragment key={claveFila}>
-                  <tr className="group transition-colors hover:bg-slate-50">
-                    <td className="sticky left-0 z-10 border-r border-slate-200 bg-bg-surface px-4 py-3 align-top shadow-[2px_0_6px_-2px_rgba(15,41,66,0.08)] group-hover:bg-slate-50">
-                      <div className="flex items-start gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => alternarFila(claveFila)}
-                          aria-expanded={estaExpandida}
-                          aria-controls={`detalle-factores-${claveFila}`}
-                          aria-label={
-                            estaExpandida
-                              ? `Ocultar los 30 factores de ${registro.nemonico}`
-                              : `Inspeccionar los 30 factores de ${registro.nemonico}`
-                          }
-                          className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-300 bg-white text-slate-600 transition-colors hover:border-accent hover:text-accent"
+                <tr
+                  key={claveFila}
+                  onClick={() => setClaveSeleccionada(claveFila)}
+                  data-seleccionada={seleccionada ? 'true' : undefined}
+                  className={`group cursor-pointer transition-colors ${seleccionada ? 'bg-sky-50' : 'hover:bg-slate-50'
+                    }`}
+                >
+                  <td
+                    className={`sticky left-0 z-10 border-r border-slate-200 px-3 py-4 align-middle shadow-[2px_0_6px_-2px_rgba(15,41,66,0.08)] ${fondoCelda} ${seleccionada ? 'shadow-[inset_3px_0_0_0_var(--color-accent),2px_0_6px_-2px_rgba(15,41,66,0.08)]' : ''
+                      }`}
+                  >
+                    <div className="min-w-0">
+                      <span className="font-semibold text-primary">{registro.nemonico}</span>
+                      {(registro.descripcion_instrumento || registro.mercado_codigo) && (
+                        <p
+                          className="mt-0.5 max-w-[160px] truncate text-xs text-slate-500"
+                          title={registro.descripcion_instrumento}
                         >
-                          <svg
-                            className={`h-3.5 w-3.5 transition-transform ${
-                              estaExpandida ? 'rotate-90' : ''
-                            }`}
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            strokeWidth="2.2"
-                            stroke="currentColor"
-                            aria-hidden="true"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M8.25 4.5l7.5 7.5-7.5 7.5"
-                            />
-                          </svg>
-                        </button>
+                          {registro.descripcion_instrumento}
+                          {registro.descripcion_instrumento && registro.mercado_codigo ? ' · ' : ''}
+                          {registro.mercado_codigo}
+                        </p>
+                      )}
+                    </div>
+                  </td>
 
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-semibold text-primary">
-                              {registro.nemonico}
-                            </span>
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
-                              {registro.mercado_codigo}
-                            </span>
-                          </div>
-                          {registro.descripcion_instrumento && (
-                            <p
-                              className="mt-0.5 max-w-[185px] truncate text-xs text-slate-500"
-                              title={registro.descripcion_instrumento}
-                            >
-                              {registro.descripcion_instrumento}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </td>
+                  <td className="px-3 py-4 align-middle">
+                    <div className="flex flex-col items-start gap-1">
+                      <BadgeOrigen esCorredora={esCorredora} />
+                      {esAjusteVigente && (
+                        <span className="text-[11px] font-medium text-success">Ajuste sobre oficial</span>
+                      )}
+                      {mostrarCorredora && registro.corredora_nombre && (
+                        <span className="text-xs text-slate-600">{registro.corredora_nombre}</span>
+                      )}
+                    </div>
+                  </td>
 
-                    <td className="px-4 py-3 align-top">
-                      <div className="flex flex-col items-start gap-1">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                            esCorredora
-                              ? 'bg-badge-corredora-bg text-badge-corredora-text'
-                              : 'bg-badge-bolsa-bg text-badge-bolsa-text'
-                          }`}
-                        >
-                          {esCorredora ? 'Corredora' : 'Bolsa'}
-                        </span>
+                  <td className="whitespace-nowrap px-3 py-4 align-middle">
+                    <div className="numeric-tabular font-semibold text-primary">
+                      {registro.ejercicio_comercial}
+                    </div>
+                    <div className="numeric-tabular text-xs text-slate-500">
+                      Sec. #{registro.secuencia_evento}
+                    </div>
+                  </td>
 
-                        {esAjusteVigente && (
-                          <span className="inline-flex items-center rounded-full border border-success/25 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-success">
-                            Ajuste vigente
-                          </span>
-                        )}
+                  <td className="numeric-tabular whitespace-nowrap px-3 py-4 align-middle text-slate-700">
+                    {registro.fecha_pago}
+                  </td>
 
-                        {mostrarCorredora && registro.corredora_nombre && (
-                          <span className="text-xs text-slate-600">
-                            {registro.corredora_nombre}
-                          </span>
-                        )}
-                      </div>
-                    </td>
+                  <td className="numeric-tabular whitespace-nowrap px-3 py-4 text-right align-middle font-medium text-primary">
+                    {formatearDecimalTributario(registro.monto_reajustado)}
+                  </td>
 
-                    <td className="whitespace-nowrap px-4 py-3 align-top">
-                      <div className="numeric-tabular font-semibold text-primary">
-                        {registro.ejercicio_comercial}
-                      </div>
-                      <div className="numeric-tabular text-xs text-slate-500">
-                        Sec. #{registro.secuencia_evento}
-                      </div>
-                    </td>
+                  <td className="numeric-tabular whitespace-nowrap px-3 py-4 text-right align-middle font-semibold text-primary">
+                    {formatearDecimalTributario(registro.suma_factores_8_16)}
+                  </td>
 
-                    <td className="numeric-tabular whitespace-nowrap px-4 py-3 align-top text-slate-700">
-                      {registro.fecha_pago}
-                    </td>
-
-                    <td className="numeric-tabular whitespace-nowrap px-4 py-3 text-right align-top font-medium text-primary">
-                      {formatearDecimalTributario(registro.monto_reajustado)}
-                    </td>
-
-                    <td className="numeric-tabular whitespace-nowrap px-4 py-3 text-right align-top text-primary">
-                      {formatearDecimalTributario(registro.factor_08)}
-                    </td>
-
-                    <td className="numeric-tabular whitespace-nowrap px-4 py-3 text-right align-top text-primary">
-                      {formatearDecimalTributario(registro.factor_09)}
-                    </td>
-
-                    <td className="numeric-tabular whitespace-nowrap px-4 py-3 text-right align-top font-semibold text-success">
-                      {formatearDecimalTributario(registro.suma_factores_8_16)}
-                    </td>
-
-                    {!soloLectura && (
-                      <td className="whitespace-nowrap px-4 py-3 text-right align-top">
-                        {esCorredora ? (
-                          <div className="inline-flex items-center justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={() => onEditarParticular?.(registro)}
-                              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:border-accent hover:text-accent"
-                            >
-                              Editar
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onEliminarParticular?.(registro)}
-                              className="rounded-md border border-error/30 bg-red-50 px-2.5 py-1 text-xs font-medium text-error transition-colors hover:bg-red-100"
-                            >
-                              Eliminar
-                            </button>
-                          </div>
-                        ) : (
+                  {!soloLectura && (
+                    <td
+                      className="whitespace-nowrap px-3 py-4 text-right align-middle"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {esCorredora ? (
+                        <div className="inline-flex items-center justify-end gap-3">
                           <button
                             type="button"
-                            onClick={() => onCrearAjuste?.(registro)}
-                            className="rounded-md border border-accent/30 bg-badge-bolsa-bg/50 px-2.5 py-1 text-xs font-semibold text-badge-bolsa-text transition-colors hover:bg-badge-bolsa-bg"
+                            onClick={() => onEditarParticular?.(registro)}
+                            className="rounded-md px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-badge-bolsa-bg/70"
                           >
-                            Crear ajuste
+                            Editar
                           </button>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-
-                  {estaExpandida && (
-                    <tr id={`detalle-factores-${claveFila}`} className="bg-slate-50/90">
-                      <td colSpan={totalColumnas} className="px-4 py-4">
-                        <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs">
-                          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
-                            <div>
-                              <h3 className="text-sm font-semibold text-primary">
-                                Desglose completo de 30 factores tributarios — {registro.nemonico} (
-                                {registro.ejercicio_comercial} · Sec. #{registro.secuencia_evento})
-                              </h3>
-                              <p className="mt-0.5 text-xs text-slate-600">
-                                Mercado: {registro.mercado_nombre}
-                                {registro.isin ? ` · ISIN: ${registro.isin}` : ''}
-                              </p>
-                            </div>
-
-                            {esAjusteVigente && (
-                              <span className="rounded-md border border-success/25 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-success">
-                                Ajuste particular vigente sobre registro oficial (datos oficiales preservados)
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="space-y-4">
-                            <div>
-                              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                                <h4 className="text-xs font-semibold uppercase tracking-wider text-primary">
-                                  Factores 08 al 16 (Sujetos a límite Suma ≤ 1.00000000)
-                                </h4>
-                                <span className="numeric-tabular text-xs font-semibold text-success">
-                                  Suma F8–F16: {formatearDecimalTributario(registro.suma_factores_8_16)}
-                                </span>
-                              </div>
-
-                              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9">
-                                {FACTORES_SUMA_8_16.map((clave) => {
-                                  const valorFormateado = formatearDecimalTributario(
-                                    registro[clave]
-                                  );
-                                  const tieneValor = !esFactorCero(valorFormateado);
-                                  return (
-                                    <div
-                                      key={clave}
-                                      className={`rounded-md border px-2.5 py-2 ${
-                                        tieneValor
-                                          ? 'border-accent/30 bg-badge-bolsa-bg/25'
-                                          : 'border-slate-200 bg-slate-50/70'
-                                      }`}
-                                    >
-                                      <div className="text-[11px] font-semibold uppercase text-slate-500">
-                                        {etiquetaCortaFactor(clave)}
-                                      </div>
-                                      <div
-                                        className={`numeric-tabular mt-0.5 text-xs ${
-                                          tieneValor
-                                            ? 'font-semibold text-primary'
-                                            : 'text-slate-400'
-                                        }`}
-                                      >
-                                        {valorFormateado}
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-
-                            <div>
-                              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
-                                Factores 17 al 37 (Complementarios)
-                              </h4>
-
-                              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-7">
-                                {FACTORES_COMPLEMENTARIOS.map((clave) => {
-                                  const valorFormateado = formatearDecimalTributario(
-                                    registro[clave]
-                                  );
-                                  const tieneValor = !esFactorCero(valorFormateado);
-                                  return (
-                                    <div
-                                      key={clave}
-                                      className={`rounded-md border px-2.5 py-2 ${
-                                        tieneValor
-                                          ? 'border-primary/25 bg-slate-100'
-                                          : 'border-slate-200 bg-slate-50/50'
-                                      }`}
-                                    >
-                                      <div className="text-[11px] font-semibold uppercase text-slate-500">
-                                        {etiquetaCortaFactor(clave)}
-                                      </div>
-                                      <div
-                                        className={`numeric-tabular mt-0.5 text-xs ${
-                                          tieneValor
-                                            ? 'font-semibold text-primary'
-                                            : 'text-slate-400'
-                                        }`}
-                                      >
-                                        {valorFormateado}
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onEliminarParticular?.(registro)}
+                            className="rounded-md px-3 py-1.5 text-xs font-medium text-error transition-colors hover:bg-red-50"
+                          >
+                            Eliminar
+                          </button>
                         </div>
-                      </td>
-                    </tr>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onCrearAjuste?.(registro)}
+                          className="rounded-md px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-badge-bolsa-bg/70"
+                        >
+                          Crear ajuste
+                        </button>
+                      )}
+                    </td>
                   )}
-                </Fragment>
+
+                  <td className="pl-6 pr-4 py-4 text-right align-middle">
+                    <span className="group/ver relative inline-flex">
+                      <button
+                        type="button"
+                        onClick={() => setClaveSeleccionada(claveFila)}
+                        aria-label={`Ver factores de ${registro.nemonico}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-accent focus-visible:text-accent"
+                      >
+                        <svg
+                          className="h-4 w-4"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth="1.8"
+                          stroke="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"
+                          />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                          />
+                        </svg>
+                      </button>
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-full right-0 z-30 mb-1.5 whitespace-nowrap rounded bg-primary px-2 py-1 text-[11px] font-medium text-white opacity-0 transition-opacity group-hover/ver:opacity-100 group-focus-within/ver:opacity-100"
+                      >
+                        Ver factores
+                      </span>
+                    </span>
+                  </td>
+                </tr>
               );
             })}
           </tbody>
         </table>
       </div>
+
+      {registroSeleccionado && (
+        <InspectorFactores
+          key={claveSeleccionada}
+          registro={registroSeleccionado}
+          esAjusteVigente={
+            Boolean(registroSeleccionado.es_ajuste_particular) &&
+            Boolean(registroSeleccionado.tiene_respaldo_oficial)
+          }
+          onCerrar={() => setClaveSeleccionada(null)}
+        />
+      )}
     </div>
   );
 }
