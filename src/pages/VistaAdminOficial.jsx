@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import FormularioTributario from '../components/FormularioTributario.jsx';
 import { useCalificaciones } from '../hooks/useCalificaciones.js';
 import { formatearDecimalTributario } from '../utils/validadorTributario.js';
+import { PanelCargando } from '../components/Cargando.jsx';
+import { EtiquetaCargando } from '../components/Cargando.jsx';
 
 const BADGE_REALTIME = {
   conectado: {
@@ -309,7 +311,7 @@ export default function VistaAdminOficial() {
               disabled={cargando || recargando}
               className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {recargando ? 'Sincronizando...' : 'Actualizar'}
+              <EtiquetaCargando cargando={recargando}>{recargando ? 'Sincronizando...' : 'Actualizar'}</EtiquetaCargando>
             </button>
           </div>
 
@@ -747,11 +749,7 @@ export default function VistaAdminOficial() {
         </div>
 
         {cargando && instrumentos.length === 0 ? (
-          <div aria-busy="true" className="space-y-3 py-4">
-            <div className="h-6 w-56 animate-pulse rounded bg-slate-200" />
-            <div className="h-12 w-full animate-pulse rounded bg-slate-100" />
-            <div className="h-28 w-full animate-pulse rounded bg-slate-100" />
-          </div>
+          <PanelCargando filas={3} etiqueta="Cargando formulario..." />
         ) : (
           <FormularioTributario
             key={
@@ -839,7 +837,7 @@ export default function VistaAdminOficial() {
                 disabled={guardando}
                 className="rounded-lg bg-error px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {guardando ? 'Desactivando...' : 'Confirmar desactivación'}
+                <EtiquetaCargando cargando={guardando} claro>{guardando ? 'Desactivando...' : 'Confirmar desactivación'}</EtiquetaCargando>
               </button>
             </div>
           </div>

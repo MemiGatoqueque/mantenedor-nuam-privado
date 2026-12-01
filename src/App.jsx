@@ -19,6 +19,7 @@ export default function App() {
     <div className="min-h-screen bg-bg-app font-sans text-primary lg:pl-60">
       <BarraNavegacion />
       <main className="mx-auto w-full min-w-0 max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+        <div key={pathname} className="animate-vista-entrada min-w-0">
         <Routes>
           <Route path="/login" element={<VistaLogin />} />
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
@@ -64,6 +65,7 @@ export default function App() {
           />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
+        </div>
       </main>
     </div>
   );

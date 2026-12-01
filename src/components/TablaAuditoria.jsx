@@ -4,6 +4,7 @@ import {
   formatearSnapshotAuditoria,
   truncarUuid,
 } from '../utils/auditoriaDiff.js';
+import { PanelCargando } from './Cargando.jsx';
 
 const TIPO_REGISTRO = {
   calificacion_particular: 'Ajuste de corredora',
@@ -330,17 +331,7 @@ export default function TablaAuditoria({
 
   if (cargando && registros.length === 0) {
     return (
-      <div
-        aria-busy="true"
-        className="rounded-xl border border-slate-200 bg-bg-surface p-6 shadow-sm"
-      >
-        <div className="space-y-3">
-          <div className="h-5 w-52 animate-pulse rounded bg-slate-200" />
-          <div className="h-10 w-full animate-pulse rounded bg-slate-100" />
-          <div className="h-10 w-full animate-pulse rounded bg-slate-100" />
-          <div className="h-10 w-full animate-pulse rounded bg-slate-100" />
-        </div>
-      </div>
+      <PanelCargando filas={3} etiqueta="Cargando bitácora..." />
     );
   }
 

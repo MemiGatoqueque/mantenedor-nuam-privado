@@ -1,6 +1,7 @@
 import TablaAuditoria from '../components/TablaAuditoria.jsx';
 import { useAuditoria } from '../hooks/useAuditoria.js';
 import { useAuth } from '../hooks/useAuth.js';
+import { EtiquetaCargando } from '../components/Cargando.jsx';
 
 function formatearHoraSync(fecha) {
   if (!(fecha instanceof Date)) {
@@ -90,7 +91,7 @@ export default function VistaAuditoria() {
             disabled={cargando || recargando || rangoFechasInvalido}
             className="whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {recargando ? 'Actualizando...' : 'Actualizar'}
+            <EtiquetaCargando cargando={recargando}>{recargando ? 'Actualizando...' : 'Actualizar'}</EtiquetaCargando>
           </button>
         </div>
       </header>

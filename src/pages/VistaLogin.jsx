@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { useAuth } from '../hooks/useAuth.js';
+import { EtiquetaCargando } from '../components/Cargando.jsx';
 
 const esquemaLogin = z.object({
   email: z
@@ -264,7 +265,7 @@ export default function VistaLogin() {
               disabled={cargandoFormulario}
               className="mt-2 flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-primary focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {enviando ? 'Ingresando...' : 'Ingresar'}
+              <EtiquetaCargando cargando={enviando} claro>{enviando ? 'Ingresando...' : 'Ingresar'}</EtiquetaCargando>
             </button>
           </form>
 

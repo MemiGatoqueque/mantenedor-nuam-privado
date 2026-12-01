@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import DropzoneCSV, { TablaErroresCSV } from '../components/DropzoneCSV.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useCargaMasiva } from '../hooks/useCargaMasiva.js';
+import { PanelCargando, EtiquetaCargando } from '../components/Cargando.jsx';
 
 function formatearFechaHora(isoString) {
   if (!isoString) {
@@ -351,7 +352,7 @@ export default function VistaCargaCSV() {
             disabled={cargandoHistorial || confirmando}
             className="shrink-0 self-start rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 sm:self-auto"
           >
-            {cargandoHistorial ? 'Actualizando...' : 'Actualizar historial'}
+            <EtiquetaCargando cargando={cargandoHistorial}>{cargandoHistorial ? 'Actualizando...' : 'Actualizar historial'}</EtiquetaCargando>
           </button>
         </div>
 
@@ -366,10 +367,7 @@ export default function VistaCargaCSV() {
           )}
 
           {cargandoHistorial && historialCargas.length === 0 ? (
-            <div aria-busy="true" className="space-y-2">
-              <div className="h-10 w-full animate-pulse rounded-lg bg-slate-100" />
-              <div className="h-10 w-full animate-pulse rounded-lg bg-slate-100" />
-            </div>
+            <PanelCargando filas={2} titulo={false} etiqueta="Cargando historial..." className="p-4 shadow-none" />
           ) : historialCargas.length === 0 ? (
             <div className="rounded-lg border border-slate-200 bg-bg-app p-6 text-center text-sm text-slate-600">
               Tu corredora aún no registra cargas masivas CSV.

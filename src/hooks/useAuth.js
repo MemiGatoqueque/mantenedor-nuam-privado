@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -96,6 +97,11 @@ export function AuthProvider({ children }) {
   const [perfil, setPerfil] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const usuarioActualRef = useRef(null);
+
+  useEffect(() => {
+    usuarioActualRef.current = perfil?.usuario_id ?? null;
+  }, [perfil]);
 
   const sincronizarSesion = useCallback(async (nuevaSesion, estaActivo) => {
     if (!nuevaSesion?.user) {
@@ -176,7 +182,23 @@ export function AuthProvider({ children }) {
     inicializarSesion();
 
     const { data: authListener } = supabase.auth.onAuthStateChange(
-      (_event, nuevaSesion) => {
+      (evento, nuevaSesion) => {
+        // Refrescos de token o re-sincronizaciones de la misma sesión no deben
+        // mostrar el estado "verificando" ni desmontar la vista actual.
+        const mismoUsuario =
+          Boolean(nuevaSesion?.user?.id) &&
+          nuevaSesion.user.id === usuarioActualRef.current;
+        // El cliente de Supabase gestiona el token internamente; mantener la
+        // misma referencia de sesión evita re-fetch de datos en las vistas.
+        if (
+          mismoUsuario &&
+          (evento === 'TOKEN_REFRESHED' ||
+            evento === 'SIGNED_IN' ||
+            evento === 'INITIAL_SESSION')
+        ) {
+          return;
+        }
+
         setLoading(true);
         void sincronizarSesion(nuevaSesion, estaActivo);
       }

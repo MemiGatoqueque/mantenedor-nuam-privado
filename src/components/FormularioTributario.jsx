@@ -9,6 +9,7 @@ import {
   evaluarSumaFactores8a16EnVivo,
   formatearDecimalTributario,
 } from '../utils/validadorTributario.js';
+import { EtiquetaCargando } from './Cargando.jsx';
 
 const FACTORES_COMPLEMENTARIOS = TODOS_LOS_FACTORES.filter(
   (clave) => !FACTORES_SUMA_8_16.includes(clave)
@@ -438,7 +439,7 @@ export default function FormularioTributario({
             disabled={botonDeshabilitado}
             className="inline-flex items-center justify-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-primary focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
           >
-            {enviando ? 'Guardando...' : textoBotonGuardar}
+            <EtiquetaCargando cargando={enviando} claro>{enviando ? 'Guardando...' : textoBotonGuardar}</EtiquetaCargando>
           </button>
         </div>
       </div>

@@ -3,6 +3,7 @@ import FormularioTributario from '../components/FormularioTributario.jsx';
 import TablaCalificaciones from '../components/TablaCalificaciones.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useCalificaciones } from '../hooks/useCalificaciones.js';
+import { EtiquetaCargando } from '../components/Cargando.jsx';
 
 const BADGE_REALTIME = {
   conectado: {
@@ -558,7 +559,7 @@ export default function VistaDashboard() {
                 disabled={guardando}
                 className="rounded-lg bg-error px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {guardando ? 'Desactivando...' : 'Confirmar eliminación'}
+                <EtiquetaCargando cargando={guardando} claro>{guardando ? 'Desactivando...' : 'Confirmar eliminación'}</EtiquetaCargando>
               </button>
             </div>
           </div>

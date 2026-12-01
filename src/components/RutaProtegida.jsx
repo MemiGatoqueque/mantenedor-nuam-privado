@@ -5,7 +5,9 @@ export default function RutaProtegida({ allowedRoles, children }) {
   const { session, perfil, rol, loading } = useAuth();
   const location = useLocation();
 
-  if (loading) {
+  // Solo bloquea la vista en la verificación inicial; con perfil ya cargado
+  // se conserva el contenido para evitar parpadeos al re-sincronizar.
+  if (loading && !(session && perfil)) {
     return (
       <section
         aria-busy="true"

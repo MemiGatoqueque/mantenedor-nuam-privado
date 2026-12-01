@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import FormularioTributario from '../components/FormularioTributario.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useCalificaciones } from '../hooks/useCalificaciones.js';
+import { PanelCargando } from '../components/Cargando.jsx';
 
 export default function VistaCalculoManual() {
   const { razonSocial } = useAuth();
@@ -111,16 +112,7 @@ export default function VistaCalculoManual() {
           </div>
         </div>
       ) : cargando && instrumentos.length === 0 ? (
-        <div
-          aria-busy="true"
-          className="rounded-xl border border-slate-200 bg-bg-surface p-6 shadow-sm"
-        >
-          <div className="space-y-3">
-            <div className="h-6 w-56 animate-pulse rounded bg-slate-200" />
-            <div className="h-12 w-full animate-pulse rounded bg-slate-100" />
-            <div className="h-32 w-full animate-pulse rounded bg-slate-100" />
-          </div>
-        </div>
+        <PanelCargando filas={3} etiqueta="Cargando formulario..." />
       ) : (
         <FormularioTributario
           key={formKey}
